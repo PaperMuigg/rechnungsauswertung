@@ -24,7 +24,9 @@ BETRAG = r"(-?[\d.]+,\d{2})"
 OHNE = "OHNE KOMMISSION"
 
 
-def zahl(s):
+def zahl(s, dezimal=","):
+    if dezimal == ".":          # z. B. Ertl: 1853.81
+        return Decimal(s.replace(",", ""))
     return Decimal(s.replace(".", "").replace(",", "."))
 
 
@@ -43,6 +45,7 @@ def lies_text(pfad):
 #   summe_pos  Summe aller Positionen laut PDF (Kontrolle, optional)
 #   zuschlag   Zuschlagszeile im Rechnungsfuß (Gruppe 1 = Name, Gruppe 2 = Betrag)
 #   netto      Nettosumme laut PDF (Gruppe 1; mehrere Treffer werden addiert)
+#   dezimal    "." wenn der Lieferant 1853.81 statt 1.853,81 schreibt (optional)
 #   ende       ab dieser Zeile wird nichts mehr gelesen
 # Neuer Lieferant = neuer Eintrag hier.
 # ---------------------------------------------------------------------------
@@ -90,6 +93,18 @@ PROFILE = [
         "betrag": r"^\d\d\.\d\d\.\d{4} .*\s" + BETRAG + r"$",
         "netto": r"^Total EUR\s+" + BETRAG + r"$",
         "ende": r"^Total EUR",
+    },
+    {
+        "name": "Ertl Glas",
+        "erkennung": r"Ertl Glas AG",
+        "dezimal": ".",
+        "nummer": r"(?m)^Rechnung\s+(\d+)",
+        "datum": r"Datum\s*:\s*([\d/.]+)",
+        "reset": r"^Auftrag:\s*\d+",
+        "kommission": r"^Kom\.:\s*(.*?)\s*(?:Kd\.Pos:.*)?$",
+        "betrag": r"^Zwischensumme:\s*(-?\d+\.\d\d) EUR$",
+        "netto": r"\bSumme\s+(-?\d+\.\d\d) EUR$",
+        "ende": r"^Endsumme",
     },
 ]
 
@@ -142,6 +157,9 @@ def auswerten(text, p):
     aktuell = ""
     im_fuss = "summe_pos" not in p
 
+    def z(s):
+        return zahl(s, p.get("dezimal", ","))
+
     def passt(feld, zeile):
         return re.search(p[feld], zeile) if feld in p else None
 
@@ -156,22 +174,22 @@ def auswerten(text, p):
         elif m := passt("betrag", u):
             key = kommission_key(aktuell)
             k = kommissionen.setdefault(key, {"namen": [], "summe": Decimal("0")})
-            k["summe"] += zahl(m.group(1))
+            k["summe"] += z(m.group(1))
             name = beschreibung(aktuell)
             if name and name.upper() not in [n.upper() for n in k["namen"]]:
                 k["namen"].append(name)
         elif m := passt("summe_pos", u):
-            summe_pos = zahl(m.group(1))
+            summe_pos = z(m.group(1))
             im_fuss = True
         elif m := passt("netto", u):
-            netto += zahl(m.group(1))
+            netto += z(m.group(1))
             netto_gefunden = True
             if passt("ende", u):
                 break
         elif passt("ende", u):
             break
         elif im_fuss and not netto_gefunden and (m := passt("zuschlag", u)):
-            zuschlaege.append((m.group(1).strip(), zahl(m.group(2))))
+            zuschlaege.append((m.group(1).strip(), z(m.group(2))))
 
     return info, kommissionen, zuschlaege, summe_pos, (netto if netto_gefunden else None)
 
