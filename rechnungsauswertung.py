@@ -68,7 +68,8 @@ PROFILE = [
         "rechnung": r"(?m)^\d\d\.\d{3} (\d{3}\.\d{3}) (\d\d?\.\d\d\.\d\d)$",
         "reset": r"^\$ Auftrag:",
         "kommission": r"^Kom\.:\s*(.*)",
-        "betrag": r"^Zwischen-Summe\s+" + BETRAG + r"$",
+        # "Zwischen-Summe" fehlt bei Rechnungen mit nur einem Auftrag -> Warenwert-Zeile je Auftrag nehmen
+        "betrag": r"^Summe Warenwert \(inkl\. MTZ\)\s*:\s*" + BETRAG + r"\s*#?$",
         "netto": r"^Rechnungsbetrag\s*:\s*EUR\s+" + BETRAG,
         "ende": r"^Rechnungsbetrag",
     },
