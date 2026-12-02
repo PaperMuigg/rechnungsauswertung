@@ -22,6 +22,8 @@ from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
 
 BETRAG = r"(-?[\d.]+,\d{2})"
 OHNE = "OHNE KOMMISSION"
+# feste interne Nummern, die keine Baustelle sind
+FESTE_NUMMERN = {"002": "Firma/Allgemein"}
 
 
 def zahl(s, dezimal=","):
@@ -184,7 +186,8 @@ def auswerten(text, p):
             aktuell = m.group(1).strip()
         elif m := passt("betrag", u):
             key = kommission_key(aktuell)
-            k = kommissionen.setdefault(key, {"namen": [], "summe": Decimal("0")})
+            k = kommissionen.setdefault(key, {"namen": [FESTE_NUMMERN[key]] if key in FESTE_NUMMERN else [],
+                                              "summe": Decimal("0")})
             k["summe"] += z(m.group(1))
             name = beschreibung(aktuell)
             if name and name.upper() not in [n.upper() for n in k["namen"]]:
