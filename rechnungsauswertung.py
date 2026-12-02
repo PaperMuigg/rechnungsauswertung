@@ -107,6 +107,16 @@ PROFILE = [
         "netto": r"\bSumme\s+(-?\d+\.\d\d) EUR$",
         "ende": r"^Endsumme",
     },
+    {
+        "name": "Schmidt's",
+        "erkennung": r"SCHMIDT'S Handelsgesellschaft",
+        "nummer": r"\b(RAK \d+)",
+        "datum": r"Datum:\s*([\d.]+)",
+        # "KOMMISION: <Text> Refnr: <Ref>" - ist der Text leer, zählt die Refnr
+        "kommission": r"^KOMMISS?ION:\s*(?:Refnr:\s*)?(.*?)(?:\s*Refnr:.*)?$",
+        "betrag": r"^Zwischensumme Vorbeleg\s+" + BETRAG + r"$",
+        "netto": r"^MwSt\. \(\w\) [\d,]+ ?% [\d.,]+ " + BETRAG + r" [\d.,]+$",
+    },
 ]
 
 
